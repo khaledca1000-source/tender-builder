@@ -231,7 +231,7 @@ async function init(){
   if(base){
     try{await loadDb();mode='db'}
     catch(e){mode='error';$('#outline').innerHTML='<p>Your saved tenders could not be loaded right now. Reload the page to try again.</p>';$('#saved').textContent='Not connected';return}
-  }else{mode='local';loadLocal()}
+  }else{mode='local';await loadLocal();backupReminder()}
   if(!S.tenders[ui.cur])ui.cur=Object.keys(S.tenders).sort((a,b)=>(S.tenders[b].updated||0)-(S.tenders[a].updated||0))[0]||null;
   setSaved();render();
 }
@@ -242,12 +242,32 @@ async function loadDb(){
   snap.docs.forEach(d=>{const x=d.data();(parts[x.srcId]=parts[x.srcId]||[]).push(x)});
   for(const [id,ps] of Object.entries(parts)){ps.sort((a,b)=>a.part-b.part);const f=ps[0];S.sources[id]={tenderId:f.tenderId,name:f.name,kind:f.kind,added:f.added,blocks:ps.flatMap(p=>p.blocks||[])};srcParts[id]=ps.length}
 }
-function loadLocal(){try{const d=JSON.parse(localStorage.getItem('tb.data')||'{}');for(const c of Object.keys(S))Object.assign(S[c],d[c]||{})}catch(e){}}
-function saveLocal(){try{localStorage.setItem('tb.data',JSON.stringify(S));return true}catch(e){toast('This browser has run out of storage space. Export a backup file to keep your work.');return false}}
+/* local mode: IndexedDB on this computer (much more room than localStorage), localStorage as a fallback */
+const IDB={db:null,
+  open(){return new Promise((res,rej)=>{let r;try{r=indexedDB.open('tender-builder',1)}catch(e){rej(e);return}r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(IDB.db=r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))})},
+  get(k){return new Promise((res,rej)=>{const q=IDB.db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
+  put(k,v){return new Promise((res,rej)=>{const tx=IDB.db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res();tx.onerror=tx.onabort=()=>rej(tx.error)})}};
+async function loadLocal(){
+  let d=null;
+  try{await withTimeout(IDB.open(),5000);d=await IDB.get('data')}catch(e){IDB.db=null}
+  if(!d){try{d=JSON.parse(localStorage.getItem('tb.data')||'null')}catch(e){}}
+  if(d)for(const c of Object.keys(S))Object.assign(S[c],d[c]||{});
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+}
+let localChain=Promise.resolve();
+function saveLocal(){return localChain=localChain.then(async()=>{
+  if(IDB.db){try{await IDB.put('data',JSON.parse(JSON.stringify(S)));try{localStorage.removeItem('tb.data')}catch(e){}return true}catch(e){}}
+  try{localStorage.setItem('tb.data',JSON.stringify(S));return true}catch(e){toast('This computer has run out of storage space for the app. Export a backup file to keep your work.');return false}
+})}
+function backupReminder(){
+  if(!window.TB_OFFLINE||!Object.keys(S.tenders).length)return;
+  const last=+localStorage.getItem('tb.lastBackup')||0;
+  if(Date.now()-last>7*864e5)setTimeout(()=>toast(last?'It has been over a week since your last backup. Use Export, then Backup file.':'Tip: save a backup file now and then. Use Export, then Backup file.'),1500);
+}
 const dirty=new Set(),writing=new Set(),tries={};let ftimer=null,lastErr='';
 function mark(c,id){dirty.add(c+'|'+id);clearTimeout(ftimer);ftimer=setTimeout(flush,700);$('#saved').textContent='Saving…'}
 async function flush(){
-  if(mode==='local'){dirty.clear();if(saveLocal())setSaved();return}
+  if(mode==='local'){dirty.clear();if(await saveLocal())setSaved();return}
   if(mode!=='db')return;
   const jobs=[...dirty].filter(k=>!writing.has(k));jobs.forEach(k=>dirty.delete(k));
   await Promise.all(jobs.map(writeOne));
@@ -275,7 +295,7 @@ async function writeSource(id,obj){
   for(let i=chunks.length;i<old;i++)await col.doc(id+'-p'+i).delete();
   srcParts[id]=chunks.length;
 }
-function setSaved(){$('#saved').textContent=lastErr?'Not all changes saved':mode==='local'?'Saved in this browser only':'All changes saved'}
+function setSaved(){$('#saved').textContent=lastErr?'Not all changes saved':mode==='local'?(window.TB_OFFLINE?'Saved on this computer':'Saved in this browser only'):'All changes saved'}
 function touch(){const t=S.tenders[ui.cur];if(t){t.updated=Date.now();mark('tenders',ui.cur)}}
 
 /* ---------- helpers ---------- */
@@ -725,6 +745,7 @@ async function exportJson(){
   const data=JSON.stringify({app:'tender-builder',version:1,exported:Date.now(),...S});
   const d=new Date(),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   await save('tender-builder-backup-'+ds+'.json',data);
+  try{localStorage.setItem('tb.lastBackup',String(Date.now()))}catch(e){}
 }
 async function restoreBackup(f){
   let d;try{d=JSON.parse(await f.text())}catch(e){toast('That backup file could not be read.');return}
@@ -751,6 +772,7 @@ window.addEventListener('dragleave',e=>{if(isFiles(e)&&--dragDepth<=0){dragDepth
 window.addEventListener('dragover',e=>{if(isFiles(e))e.preventDefault()});
 window.addEventListener('drop',e=>{if(!isFiles(e))return;e.preventDefault();dragDepth=0;$('#dropov').hidden=true;importFiles([...e.dataTransfer.files])});
 window.addEventListener('beforeunload',()=>{const ed=$('#ed');if(ed&&ui.sec&&S.sections[ui.sec]&&S.sections[ui.sec].html!==ed.innerHTML){S.sections[ui.sec].html=ed.innerHTML;mark('sections',ui.sec)}if(dirty.size)flush()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&dirty.size){clearTimeout(ftimer);flush()}});
 renderTop();
 init();
 }

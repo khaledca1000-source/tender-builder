@@ -14,9 +14,24 @@ A simple, single-user tool for preparing tenders and proposals. You bring in the
 
 ## How to open it
 
-The easiest way is the published version on claude.ai. It needs no installation, and your work saves automatically to your own Claude account.
+There are two ways to use Tender Builder.
 
-You can also open `index.html` in any web browser. When you open it that way, your work is saved only in that browser, and you should export a backup file from time to time.
+### 1. On your own computer, with no internet and no Claude account (offline version)
+
+1. Download **[Tender-Builder.html](https://github.com/khaledca1000-source/tender-builder/raw/main/offline/Tender-Builder.html)** (about 8 MB).
+2. Move it somewhere easy to find, such as your Documents folder or Desktop.
+3. Double-click it. It opens in your web browser and works without internet.
+
+Tips:
+
+- Use **Google Chrome** or **Microsoft Edge** on Windows, or **Chrome** or **Safari** on a Mac. If it opens in a different browser, right-click the file, choose **Open with**, and pick one of these.
+- Your work saves automatically **on this computer, inside that browser**. Always open the file with the same browser, or your tenders won't show.
+- Save a backup now and then: **Export → Backup file**. Keep the backup in a safe place (for example OneDrive, Google Drive or a USB stick). To bring it back, or to move your work to another computer, open the app and add the backup file with **Add files**.
+- Clearing your browser's history and site data can delete the saved work, so keep backups.
+
+### 2. Online, on claude.ai
+
+The published version on claude.ai needs no download, and your work saves to your own Claude account.
 
 ## Good to know
 
@@ -26,10 +41,12 @@ You can also open `index.html` in any web browser. When you open it that way, yo
 
 ## How it's built (for the curious)
 
-Everything is in one file, `index.html`. It uses these free libraries, loaded from the jsDelivr CDN:
+The app is one file, `index.html`. Online, it loads these free libraries from the jsDelivr CDN:
 
 - mammoth (reading Word files)
 - pdf.js (reading PDFs)
 - docx (creating Word files)
 - pdfmake with html-to-pdfmake (creating PDFs)
 - DOMPurify (cleaning up pasted and imported text)
+
+The offline file `offline/Tender-Builder.html` is built from `index.html` by `offline/build.py`, which puts the same library versions and fonts inside the file. After changing `index.html`, run `python3 offline/build.py` to rebuild it. Offline, work is stored in the browser's IndexedDB.
