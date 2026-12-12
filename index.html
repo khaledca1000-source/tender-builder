@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tender Builder</title>
+<meta name="claude:search" content="A single-user workspace for preparing tenders and proposals. Upload PDF and Word files, turn their headings into numbered sections, edit, reorder and track each section, keep reusable answers in a content library, and preview the assembled tender as document pages. Exports to Word and PDF. Similar to proposal-management and bid-writing tools.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#161412,#eee9e2);--mute:light-dark(#6b655e,#a29a90);--panel:light-dark(#fff,#221f1c);--line:light-dark(#d4cfc8,#38332e);--acc:light-dark(#c8371e,#ef6a4f);--accbg:light-dark(#fbe9e5,#3a201a);--sel:light-dark(#f3efe9,#2c2824)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 12px;min-height:38px}
+button:hover{border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible,[contenteditable]:focus-visible,li:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:500}
+button.pri:hover{filter:brightness(1.08)}
+button.ghost{border-color:transparent;background:transparent}
+button.ghost:hover{border-color:var(--line)}
+button:disabled{opacity:.45;cursor:default}
+select,input[type=text],input[type=date],input[type=search]{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 10px;min-height:38px;font-size:16px}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;background:var(--ink);color:var(--bg)}
+.top button,.top select{background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 30%,transparent)}
+.top button:hover{border-color:var(--bg)}
+.top button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.top select option{color:#161412;background:#fff}
+.brand{font-weight:700;font-size:18px;letter-spacing:-.01em;margin-right:6px}
+.brand b{color:var(--acc)}
+#tsel{max-width:260px}
+.meta{font-size:14px;opacity:.8}
+.grow{flex:1}
+.saved{font-size:13px;opacity:.75}
+.seg{display:flex;border:1px solid color-mix(in srgb,var(--bg) 30%,transparent);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0}
+.seg button.on{background:var(--bg);color:var(--ink)}
+.menu{position:relative}
+.menu .pop{position:absolute;right:0;top:calc(100% + 6px);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px;display:grid;min-width:230px;z-index:20;box-shadow:0 10px 30px #0003}
+.menu .pop button{border:0;text-align:left;color:var(--ink);background:transparent}
+.menu .pop button:hover{background:var(--sel)}
+.menu .pop small{display:block;color:var(--mute);font-size:13px}
+main{display:grid;grid-template-columns:290px minmax(0,1fr) 340px;height:calc(100vh - 58px)}
+main>*{overflow:auto}
+#outline{background:var(--panel);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:10px}
+#side{background:var(--panel);border-left:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:10px}
+#center{padding:18px clamp(12px,3vw,36px) 60px}
+h2.lbl{font-size:13px;font-weight:500;color:var(--mute);margin:0}
+.prog{display:grid;gap:6px}
+.bar{height:8px;border-radius:4px;background:var(--sel);display:flex;overflow:hidden}
+.bar i{display:block;height:100%}
+.bar .d{background:var(--ink)}.bar .r{background:var(--acc)}
+.prog p{margin:0;font-size:13px;color:var(--mute)}
+ol.ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.oi{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 8px;border-radius:8px;cursor:pointer;border:1px solid transparent;user-select:none}
+.oi:hover{background:var(--sel)}
+.oi.sel{background:var(--accbg);border-color:color-mix(in srgb,var(--acc) 40%,transparent)}
+.oi.lv2{padding-left:26px}
+.oi .num{font-weight:700;font-size:13px;color:var(--mute);min-width:22px}
+.oi.sel .num{color:var(--acc)}
+.oi .tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oi.lv1 .tt{font-weight:500}
+.oi .wc{font-size:12px;color:var(--mute)}
+.oi.drop-before{box-shadow:inset 0 3px 0 var(--acc)}
+.oi.drop-after{box-shadow:inset 0 -3px 0 var(--acc)}
+.oi.dragging{opacity:.4}
+.st{width:11px;height:11px;border-radius:50%;border:2px solid var(--mute);display:inline-block}
+.st.review{border-color:var(--acc);background:var(--acc)}
+.st.done{border-color:var(--ink);background:var(--ink)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute);align-items:center}
+.legend span{display:inline-flex;gap:5px;align-items:center}
+.edhead{max-width:860px;margin:0 auto 10px;display:grid;gap:10px}
+#stitle{font-size:26px;font-weight:700;border:0;background:transparent;padding:4px 0;border-bottom:2px solid transparent;border-radius:0;width:100%}
+#stitle:focus{border-bottom-color:var(--acc);outline:0}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.row .sep{width:1px;height:26px;background:var(--line);margin:0 4px}
+.tools{max-width:860px;margin:0 auto;position:sticky;top:-18px;z-index:5;display:flex;flex-wrap:wrap;gap:4px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px 10px 0 0}
+.tools button{min-width:40px;padding:6px 10px;min-height:36px;font-size:14px}
+.paper{max-width:860px;margin:0 auto;background:#fff;color:#1d1b19;border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;box-shadow:0 2px 12px #0000000d}
+#ed{min-height:60vh;padding:34px clamp(18px,5vw,64px) 60px;font:16px/1.65 "Source Serif 4",Georgia,serif;outline:0}
+#ed:empty::before{content:attr(data-ph);color:#9a938b}
+.doc h3{font:700 19px/1.3 "Schibsted Grotesk",sans-serif;margin:1.4em 0 .4em}
+.doc h4{font:700 16px/1.3 "Schibsted Grotesk",sans-serif;margin:1.2em 0 .3em}
+.doc table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.92em}
+.doc td,.doc th{border:1px solid #c9c3bb;padding:6px 8px;vertical-align:top}
+.doc th{background:#f1ede7;text-align:left}
+.doc p{margin:0 0 .8em}
+.doc blockquote{border-left:3px solid #c8371e;margin:1em 0;padding:.2em 1em;color:#4b4640}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;font-weight:500;color:var(--mute)}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--acc)}
+.card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px;background:var(--panel)}
+.card h3{margin:0;font-size:15px}
+.card p{margin:0;font-size:13px;color:var(--mute)}
+.card .row button{min-height:34px;padding:4px 10px;font-size:13px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;color:var(--mute);font-size:14px}
+.drop b{color:var(--ink)}
+.blk{position:relative;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;color:#1d1b19;font:14px/1.5 "Source Serif 4",Georgia,serif;max-height:220px;overflow:hidden}
+.blk.h{font-family:"Schibsted Grotesk",sans-serif;font-weight:700;background:#f6f3ee}
+.blk .ins{position:absolute;right:6px;top:6px;min-height:30px;padding:2px 10px;font:500 13px "Schibsted Grotesk",sans-serif;background:var(--acc);color:#fff;border:0;opacity:0}
+.blk:hover .ins,.blk:focus-within .ins{opacity:1}
+@media (hover:none){.blk .ins{opacity:1}}
+.blk p{margin:0 0 .4em}.blk table{font-size:12px}
+.empty{max-width:760px;margin:6vh auto;display:grid;gap:18px}
+.empty h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;letter-spacing:-.02em}
+.empty p{font-size:17px;margin:0;max-width:62ch}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.steps div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.steps b{display:block;font-size:30px;color:var(--acc);line-height:1}
+#preview{height:calc(100vh - 58px);overflow:auto;padding:28px 12px 80px;background:color-mix(in srgb,var(--bg) 85%,#000)}
+.sheet{width:min(794px,100%);min-height:1050px;margin:0 auto 26px;background:#fff;color:#1d1b19;padding:72px clamp(20px,8vw,84px);box-shadow:0 4px 24px #0000002e;position:relative}
+.sheet .foot{position:absolute;bottom:26px;left:0;right:0;text-align:center;font:12px "Schibsted Grotesk",sans-serif;color:#8b847b}
+.cover{display:flex;flex-direction:column;justify-content:space-between;border-top:14px solid #c8371e}
+.cover .client{font:500 18px "Schibsted Grotesk",sans-serif;color:#6b655e}
+.cover h1{font:700 clamp(32px,6vw,50px)/1.05 "Schibsted Grotesk",sans-serif;margin:18px 0;letter-spacing:-.02em}
+.cover dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font:15px "Schibsted Grotesk",sans-serif;margin:0}
+.cover dt{color:#8b847b}
+.sheet h2.sh{font:700 26px/1.15 "Schibsted Grotesk",sans-serif;margin:0 0 18px;padding-bottom:10px;border-bottom:2px solid #1d1b19;cursor:pointer}
+.sheet h2.sh span,.sheet h3.sh span{color:#c8371e;margin-right:10px}
+.sheet h3.sh{font:700 20px/1.2 "Schibsted Grotesk",sans-serif;margin:30px 0 10px;cursor:pointer}
+.sheet .sh:hover{text-decoration:underline}
+.sheet .doc{font:15.5px/1.65 "Source Serif 4",Georgia,serif}
+.toc a{display:flex;gap:10px;color:inherit;text-decoration:none;padding:5px 0;font:15px "Schibsted Grotesk",sans-serif;border-bottom:1px dotted #d4cfc8;cursor:pointer}
+.toc a.l2{padding-left:30px;font-size:14px}
+.toc a b{min-width:34px;color:#c8371e}
+.toc a em{margin-left:auto;font-style:normal;font-size:12px;color:#8b847b}
+.ph{color:#9a938b;font-style:italic}
+#modal{position:fixed;inset:0;background:#0007;display:grid;place-items:center;z-index:50;padding:16px}
+#modal[hidden]{display:none}
+.dlg{background:var(--panel);color:var(--ink);border-radius:14px;padding:22px;width:min(560px,100%);max-height:90vh;overflow:auto;display:grid;gap:14px;box-shadow:0 20px 60px #0006}
+.dlg h2{margin:0;font-size:22px}
+.dlg label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.dlg label.opt{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+.dlg label.opt:has(input:checked){border-color:var(--acc);background:var(--accbg)}
+.dlg label.opt small{display:block;color:var(--mute);font-size:13px}
+.dlg .acts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.dlg .lib-ed{border:1px solid var(--line);border-radius:8px;background:#fff;color:#1d1b19;min-height:200px;padding:12px;font:15px/1.6 "Source Serif 4",Georgia,serif;max-height:50vh;overflow:auto}
+#toasts{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:grid;gap:8px;z-index:60;width:min(460px,92vw)}
+.toast{background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:14px;box-shadow:0 6px 20px #0004}
+#dropov{position:fixed;inset:0;background:color-mix(in srgb,var(--acc) 85%,transparent);color:#fff;display:grid;place-items:center;font:700 28px "Schibsted Grotesk",sans-serif;z-index:40;pointer-events:none}
+#dropov[hidden]{display:none}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+@media (max-width:1100px){main{grid-template-columns:250px minmax(0,1fr)}#side{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}main{height:auto}main>*{overflow:visible}}
+@media (max-width:720px){main{grid-template-columns:minmax(0,1fr)}#outline{border-right:0;border-bottom:1px solid var(--line)}#preview{height:auto}.top .meta{display:none}.sheet{min-height:0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Tender <b>Builder</b></div>
+  <select id="tsel" aria-label="Choose tender"></select>
+  <button id="tdetails">Details</button>
+  <span class="meta" id="tmeta"></span>
+  <span class="grow"></span>
+  <span class="saved" id="saved">Loading…</span>
+  <div class="seg" role="tablist" aria-label="View"><button id="vwrite" class="on">Write</button><button id="vprev">Preview</button></div>
+  <button id="addfiles" class="pri">Add files</button>
+  <div class="menu"><button id="expbtn" aria-haspopup="true" aria-expanded="false">Export</button>
+    <div class="pop" id="exppop" hidden>
+      <button data-exp="docx">Word document<small>.docx with cover and contents</small></button>
+      <button data-exp="pdf">PDF<small>Ready to submit or print</small></button>
+      <button data-exp="json">Backup file<small>Everything, to restore later</small></button>
+    </div>
+  </div>
+</header>
+<main id="app">
+  <aside id="outline"><p class="ph">Loading your tenders…</p></aside>
+  <section id="center"></section>
+  <aside id="side"></aside>
+</main>
+<div id="preview" hidden></div>
+<div id="modal" hidden></div>
+<div id="dropov" hidden>Drop PDF or Word files to add them</div>
+<div id="toasts" aria-live="polite"></div>
+<input type="file" id="fileinp" multiple accept=".pdf,.docx,.json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+<script>
+{
+const CDN={
+  purify:'https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js',
+  mammoth:'https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js',
+  pdf:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
+  pdfw:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
+  docx:'https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js',
+  pdfmake:'https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/pdfmake.min.js',
+  vfs:'https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/vfs_fonts.js',
+  h2p:'https://cdn.jsdelivr.net/npm/html-to-pdfmake@2.5.20/browser.js'
+};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const loaded={};
+function loadScript(u){return loaded[u]||(loaded[u]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=()=>{delete loaded[u];rej(new Error('Could not load a helper library. Check your connection and try again.'))};document.head.appendChild(s)}))}
+loadScript(CDN.purify).catch(()=>{});
+
+/* ---------- state ---------- */
+const S={tenders:{},sections:{},library:{},sources:{}};
+const ui={cur:null,sec:null,view:'write',panel:'files',src:null,q:''};
+try{Object.assign(ui,JSON.parse(localStorage.getItem('tb.ui')||'{}'),{view:'write',src:null,q:''})}catch(e){}
+function saveUi(){try{localStorage.setItem('tb.ui',JSON.stringify({cur:ui.cur,sec:ui.sec,panel:ui.panel}))}catch(e){}}
+let mode='loading',base=null,dl=null,srcParts={};
+
+/* ---------- sanitizing ---------- */
+const TAGS=['p','br','b','strong','i','em','u','ul','ol','li','table','thead','tbody','tr','td','th','h3','h4','h1','h2','h5','h6','a','sub','sup','blockquote','div','span'];
+function clean(html){
+  const P=window.DOMPurify;
+  let frag;
+  if(P&&P.sanitize){frag=P.sanitize(html||'',{ALLOWED_TAGS:TAGS,ALLOWED_ATTR:['colspan','rowspan','href'],RETURN_DOM_FRAGMENT:true})}
+  else{const d=new DOMParser().parseFromString(html||'','text/html');frag=document.createDocumentFragment();(d.body.innerText||'').split(/\n{2,}/).forEach(t=>{if(t.trim()){const p=document.createElement('p');p.textContent=t.trim();frag.appendChild(p)}})}
+  frag.querySelectorAll('h1,h2,h5,h6').forEach(h=>{const n=document.createElement(/h[12]/i.test(h.tagName)?'h3':'h4');n.append(...h.childNodes);h.replaceWith(n)});
+  frag.querySelectorAll('a').forEach(a=>{const h=a.getAttribute('href')||'';if(!/^https?:\/\//i.test(h))a.removeAttribute('href')});
+  frag.querySelectorAll('span').forEach(s=>s.replaceWith(...s.childNodes));
+  const d=document.createElement('div');d.appendChild(frag);return d.innerHTML;
+}
+const textOf=html=>{const d=document.createElement('div');d.innerHTML=html||'';return (d.textContent||'').replace(/\s+/g,' ').trim()};
+const words=html=>{const t=textOf(html);return t?t.split(' ').length:0};
+
+/* ---------- storage ---------- */
+const COLLS=['tenders','sections','library'];
+function withTimeout(p,ms){return Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),ms))])}
+async function init(){
+  let db=null,user=null;
+  if(window.claude&&typeof claude.use==='function'){
+    claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+    try{[db,user]=await withTimeout(Promise.all([claude.use('db'),claude.use('user')]),9000)}catch(e){db=null}
+  }
+  if(db&&user){try{const id=await user.id();if(id)base=db.doc('data/users/'+id+'/app')}catch(e){}}
+  if(base){
+    try{await loadDb();mode='db'}
+    catch(e){mode='error';$('#outline').innerHTML='<p>Your saved tenders could not be loaded right now. Reload the page to try again.</p>';$('#saved').textContent='Not connected';return}
+  }else{mode='local';loadLocal()}
+  if(!S.tenders[ui.cur])ui.cur=Object.keys(S.tenders).sort((a,b)=>(S.tenders[b].updated||0)-(S.tenders[a].updated||0))[0]||null;
+  setSaved();render();
+}
+async function loadDb(){
+  for(const c of COLLS){const snap=await withTimeout(base.collection(c).get(),15000);snap.docs.forEach(d=>{S[c][d.id]={...d.data()}})}
+  const snap=await withTimeout(base.collection('sources').get(),15000);
+  const parts={};
+  snap.docs.forEach(d=>{const x=d.data();(parts[x.srcId]=parts[x.srcId]||[]).push(x)});
+  for(const [id,ps] of Object.entries(parts)){ps.sort((a,b)=>a.part-b.part);const f=ps[0];S.sources[id]={tenderId:f.tenderId,name:f.name,kind:f.kind,added:f.added,blocks:ps.flatMap(p=>p.blocks||[])};srcParts[id]=ps.length}
+}
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem('tb.data')||'{}');for(const c of Object.keys(S))Object.assign(S[c],d[c]||{})}catch(e){}}
+function saveLocal(){try{localStorage.setItem('tb.data',JSON.stringify(S));return true}catch(e){toast('This browser has run out of storage space. Export a backup file to keep your work.');return false}}
+const dirty=new Set(),writing=new Set(),tries={};let ftimer=null,lastErr='';
+function mark(c,id){dirty.add(c+'|'+id);clearTimeout(ftimer);ftimer=setTimeout(flush,700);$('#saved').textContent='Saving…'}
+async function flush(){
+  if(mode==='local'){dirty.clear();if(saveLocal())setSaved();return}
+  if(mode!=='db')return;
+  const jobs=[...dirty].filter(k=>!writing.has(k));jobs.forEach(k=>dirty.delete(k));
+  await Promise.all(jobs.map(writeOne));
+  if(dirty.size){clearTimeout(ftimer);ftimer=setTimeout(flush,400)}else setSaved();
+}
+async function writeOne(k){
+  writing.add(k);const i=k.indexOf('|'),c=k.slice(0,i),id=k.slice(i+1),obj=S[c][id];
+  try{
+    if(c==='sources')await writeSource(id,obj);
+    else if(!obj)await base.collection(c).doc(id).delete();
+    else{if(JSON.stringify(obj).length>250000)throw{code:'too_big'};await base.collection(c).doc(id).set(JSON.parse(JSON.stringify(obj)))}
+    delete tries[k];lastErr='';
+  }catch(e){
+    const code=e&&e.code;
+    if((code==='unavailable'||code==='timeout')&&(tries[k]=(tries[k]||0)+1)<3){dirty.add(k)}
+    else{lastErr=code==='too_big'?'A section is too large to save. Split it into smaller sections.':code==='quota_exceeded'?'Storage is full. Delete old tenders or files.':'Some changes could not be saved. Export a backup to be safe.';toast(lastErr)}
+  }finally{writing.delete(k)}
+}
+async function writeSource(id,obj){
+  const col=base.collection('sources'),old=srcParts[id]||0;
+  if(!obj){for(let i=0;i<old;i++)await col.doc(id+'-p'+i).delete();delete srcParts[id];return}
+  const chunks=[[]];let size=0;
+  for(const b of obj.blocks){const s=JSON.stringify(b).length;if(size+s>180000&&chunks[chunks.length-1].length){chunks.push([]);size=0}chunks[chunks.length-1].push(b);size+=s}
+  for(let i=0;i<chunks.length;i++)await col.doc(id+'-p'+i).set({srcId:id,part:i,tenderId:obj.tenderId,name:obj.name,kind:obj.kind,added:obj.added,blocks:chunks[i]});
+  for(let i=chunks.length;i<old;i++)await col.doc(id+'-p'+i).delete();
+  srcParts[id]=chunks.length;
+}
+function setSaved(){$('#saved').textContent=lastErr?'Not all changes saved':mode==='local'?'Saved in this browser only':'All changes saved'}
+function touch(){const t=S.tenders[ui.cur];if(t){t.updated=Date.now();mark('tenders',ui.cur)}}
+
+/* ---------- helpers ---------- */
+function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;$('#toasts').appendChild(d);setTimeout(()=>d.remove(),4500)}
+function tender(){return S.tenders[ui.cur]}
+function secs(){const t=tender();return t?t.order.filter(id=>S.sections[id]).map(id=>({id,...S.sections[id]})):[]}
+function numbering(list){let a=0,b=0;return list.map(s=>{if((s.level||1)===1){a++;b=0;return String(a)}b++;return (a||1)+'.'+b})}
+function daysLeft(d){if(!d)return null;const [y,m,dd]=d.split('-').map(Number);const due=new Date(y,m-1,dd),now=new Date();now.setHours(0,0,0,0);return Math.round((due-now)/864e5)}
+function fmtDate(d){if(!d)return '';const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'})}
+function stamp(t){return new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'})}
+const STATUS={draft:'Draft',review:'Needs review',done:'Done'};
+
+/* ---------- modal ---------- */
+let modalClose=null;
+function modal(html,bind){const m=$('#modal');m.innerHTML='<div class="dlg" role="dialog" aria-modal="true">'+html+'</div>';m.hidden=false;const first=m.querySelector('input,select,button,[contenteditable]');first&&first.focus();bind&&bind(m);modalClose=()=>{m.hidden=true;m.innerHTML='';modalClose=null};m.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>modalClose())}
+$('#modal').addEventListener('mousedown',e=>{if(e.target.id==='modal'&&modalClose&&!$('#modal').dataset.busy)modalClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modalClose&&!$('#modal').dataset.busy)modalClose()});
+function confirmBox(title,msg,label,fn){modal(`<h2>${esc(title)}</h2><p>${esc(msg)}</p><div class="acts"><button data-close>Cancel</button><button class="pri" id="mok">${esc(label)}</button></div>`,m=>{m.querySelector('#mok').onclick=()=>{modalClose();fn()}})}
+
+/* ---------- tenders ---------- */
+function tenderForm(id){
+  const t=id?S.tenders[id]:{title:'',client:'',ref:'',deadline:''};
+  modal(`<h2>${id?'Tender details':'New tender'}</h2>
+  <label>Tender title<input type="text" id="ft" value="${esc(t.title)}" placeholder="e.g. Facilities management services"></label>
+  <label>Client or buyer<input type="text" id="fc" value="${esc(t.client)}"></label>
+  <label>Reference number<input type="text" id="fr" value="${esc(t.ref)}"></label>
+  <label>Submission deadline<input type="date" id="fd" value="${esc(t.deadline)}"></label>
+  <div class="acts">${id?'<button id="fdup">Duplicate</button><button id="fdel">Delete tender</button><span class="grow"></span>':''}<button data-close>Cancel</button><button class="pri" id="fok">${id?'Save':'Create tender'}</button></div>`,m=>{
+    m.querySelector('#fok').onclick=()=>{
+      const v={title:m.querySelector('#ft').value.trim()||'Untitled tender',client:m.querySelector('#fc').value.trim(),ref:m.querySelector('#fr').value.trim(),deadline:m.querySelector('#fd').value};
+      if(id){Object.assign(S.tenders[id],v,{updated:Date.now()});mark('tenders',id)}
+      else{const nidv=nid();S.tenders[nidv]={...v,order:[],created:Date.now(),updated:Date.now()};mark('tenders',nidv);ui.cur=nidv;ui.sec=null}
+      modalClose();saveUi();render();
+    };
+    if(id){
+      m.querySelector('#fdel').onclick=()=>confirmBox('Delete this tender?','“'+t.title+'” and all its sections and files will be removed. Library items stay.','Delete tender',()=>delTender(id));
+      m.querySelector('#fdup').onclick=()=>{modalClose();dupTender(id)};
+    }
+  });
+}
+function delTender(id){
+  const t=S.tenders[id];
+  t.order.forEach(s=>{delete S.sections[s];mark('sections',s)});
+  Object.keys(S.sources).forEach(s=>{if(S.sources[s].tenderId===id){delete S.sources[s];mark('sources',s)}});
+  delete S.tenders[id];mark('tenders',id);
+  ui.cur=Object.keys(S.tenders)[0]||null;ui.sec=null;saveUi();render();toast('Tender deleted');
+}
+function dupTender(id){
+  const t=S.tenders[id],n=nid(),order=[];
+  t.order.forEach(s=>{if(!S.sections[s])return;const k=nid();S.sections[k]={...S.sections[s],tenderId:n,status:'draft'};mark('sections',k);order.push(k)});
+  S.tenders[n]={...t,title:t.title+' (copy)',order,created:Date.now(),updated:Date.now()};mark('tenders',n);
+  ui.cur=n;ui.sec=order[0]||null;saveUi();render();toast('Copy created. Files were not copied.');
+}
+function sampleTender(){
+  const n=nid(),order=[];
+  const add=(title,level,status,html)=>{const k=nid();S.sections[k]={tenderId:n,title,level,status,html};mark('sections',k);order.push(k)};
+  add('Executive summary',1,'done','<p>Northfield Services is pleased to submit this proposal for integrated facilities management across the client’s four office sites. We offer a single point of contact, a mobilisation plan of six weeks and a fixed monthly price for planned maintenance.</p><p>Our proposal is built around three commitments:</p><ul><li>Response to urgent faults within two hours, every day of the year.</li><li>A named site manager for each building.</li><li>Monthly performance reports against the agreed service levels.</li></ul>');
+  add('Company profile',1,'review','<p>Founded in 2009, Northfield Services employs 420 staff and manages 1.2 million square metres of commercial space. We hold ISO 9001, ISO 14001 and ISO 45001 certification.</p>');
+  add('Understanding of the requirements',1,'draft','<p>The client requires hard and soft facilities services, including planned and reactive maintenance, cleaning, waste management and reception.</p>');
+  add('Technical approach',1,'draft','<p>Our approach combines a computer-aided facilities management system with experienced on-site teams.</p>');
+  add('Methodology',2,'draft','<h3>Planned maintenance</h3><p>All assets will be recorded in an asset register within the first 30 days, with maintenance schedules following SFG20.</p><h3>Reactive maintenance</h3><p>Faults are logged through a single helpdesk and prioritised in four levels.</p>');
+  add('Work plan and mobilisation',2,'draft','<table><tr><th>Week</th><th>Activity</th><th>Owner</th></tr><tr><td>1–2</td><td>Staff transfer and site surveys</td><td>Mobilisation lead</td></tr><tr><td>3–4</td><td>Asset register and helpdesk set-up</td><td>Contract manager</td></tr><tr><td>5–6</td><td>Trial operation and handover</td><td>Site managers</td></tr></table>');
+  add('Team and key staff',1,'draft','');
+  add('Quality, health and safety',1,'draft','');
+  add('Pricing assumptions',1,'draft','');
+  S.tenders[n]={title:'Integrated facilities management services',client:'Sample client (example data)',ref:'FM-2027-014',deadline:'',order,created:Date.now(),updated:Date.now(),sample:true};mark('tenders',n);
+  ui.cur=n;ui.sec=order[0];saveUi();render();
+}
+
+/* ---------- sections ---------- */
+function addSection(title,level,html,after){
+  const t=tender();if(!t)return null;const k=nid();
+  S.sections[k]={tenderId:ui.cur,title:title||'New section',level:level||1,status:'draft',html:html||''};mark('sections',k);
+  const i=after?t.order.indexOf(after):-1;
+  if(i>=0){let j=i+1;const lv=(S.sections[after].level||1);if(lv===1&&(level||1)===1)while(j<t.order.length&&(S.sections[t.order[j]]?.level||1)>1)j++;t.order.splice(j,0,k)}else t.order.push(k);
+  touch();return k;
+}
+function blockOf(order,id){const i=order.indexOf(id),lv=S.sections[id].level||1;let j=i+1;if(lv===1)while(j<order.length&&(S.sections[order[j]]?.level||1)>1)j++;return [i,j]}
+function moveSection(id,dir){
+  const t=tender(),o=t.order,[i,j]=blockOf(o,id),blk=o.slice(i,j);o.splice(i,j-i);
+  const lv=S.sections[id].level||1;
+  if(dir<0){let k=i-1;if(k<0){o.splice(i,0,...blk);return}if(lv===1)while(k>0&&(S.sections[o[k]]?.level||1)>1)k--;o.splice(k,0,...blk)}
+  else{if(i>=o.length){o.splice(i,0,...blk);return}let k=i+1;if(lv===1)while(k<o.length&&(S.sections[o[k]]?.level||1)>1)k++;o.splice(k,0,...blk)}
+  touch();renderOutline();
+}
+function dropMove(id,target,after){
+  const t=tender(),o=t.order;if(id===target)return;
+  const [i,j]=blockOf(o,id),blk=o.slice(i,j);if(blk.includes(target))return;
+  o.splice(i,j-i);let k=o.indexOf(target);
+  if(after){if((S.sections[id].level||1)===1&&(S.sections[target].level||1)===1){const[,e]=blockOf(o,target);k=e}else k++}
+  o.splice(k,0,...blk);touch();renderOutline();
+}
+
+/* ---------- render ---------- */
+function render(){renderTop();if(ui.view==='preview'){$('#app').hidden=true;$('#preview').hidden=false;renderPreview()}else{$('#app').hidden=false;$('#preview').hidden=true;renderOutline();renderCenter();renderSide()}}
+function renderTop(){
+  const ids=Object.keys(S.tenders).sort((a,b)=>(S.tenders[b].updated||0)-(S.tenders[a].updated||0));
+  $('#tsel').innerHTML=ids.map(id=>`<option value="${esc(id)}"${id===ui.cur?' selected':''}>${esc(S.tenders[id].title)}</option>`).join('')+'<option value="__new">+ New tender…</option>'+(ids.length?'':'<option value="" selected>No tenders yet</option>');
+  const t=tender();
+  $('#tdetails').hidden=!t;
+  let m='';if(t){const d=daysLeft(t.deadline);m=[t.client,d==null?'':d<0?'Deadline passed':d===0?'Due today':'Due in '+d+' day'+(d===1?'':'s')].filter(Boolean).map(esc).join(' · ')}
+  $('#tmeta').innerHTML=m;
+  $('#vwrite').classList.toggle('on',ui.view==='write');$('#vprev').classList.toggle('on',ui.view==='preview');
+  $('#addfiles').disabled=mode==='loading'||mode==='error';$('#expbtn').disabled=!t;
+}
+function renderOutline(){
+  const el=$('#outline'),t=tender();
+  if(!t){el.innerHTML='<h2 class="lbl">Sections</h2><p class="ph">Create a tender to start.</p>';return}
+  const list=secs(),nums=numbering(list),c={draft:0,review:0,done:0};list.forEach(s=>c[s.status||'draft']++);
+  const n=list.length||1,tw=list.reduce((a,s)=>a+words(s.html),0);
+  el.innerHTML=`<div class="prog"><h2 class="lbl">Progress</h2><div class="bar"><i class="d" style="width:${c.done/n*100}%"></i><i class="r" style="width:${c.review/n*100}%"></i></div><p>${c.done} of ${list.length} sections done · ${tw.toLocaleString()} words</p></div>
+  <div class="row" style="justify-content:space-between"><h2 class="lbl">Sections</h2><button class="ghost" id="oadd">+ Add section</button></div>
+  <ol class="ol" id="olist">${list.map((s,i)=>`<li class="oi lv${s.level||1}${s.id===ui.sec?' sel':''}" draggable="true" tabindex="0" data-id="${esc(s.id)}"><span class="num">${nums[i]}</span><span class="tt">${esc(s.title||'Untitled')}</span><span class="wc">${words(s.html)}</span><span class="st ${esc(s.status||'draft')}" title="${STATUS[s.status||'draft']}"></span></li>`).join('')}</ol>
+  ${list.length?'':'<p class="ph">No sections yet. Add files to create them from headings, or add one by hand.</p>'}
+  <div class="legend"><span><i class="st"></i>Draft</span><span><i class="st review"></i>Needs review</span><span><i class="st done"></i>Done</span><span>Numbers are word counts</span></div>`;
+  $('#oadd').onclick=()=>{const k=addSection('New section',ui.sec?(S.sections[ui.sec]?.level||1):1,'',ui.sec);ui.sec=k;saveUi();renderOutline();renderCenter();setTimeout(()=>{$('#stitle').select()},0)};
+  const ol=$('#olist');let dragId=null;
+  ol.onclick=e=>{const li=e.target.closest('.oi');if(li)selectSec(li.dataset.id)};
+  ol.onkeydown=e=>{const li=e.target.closest('.oi');if(!li)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();selectSec(li.dataset.id)}else if(e.altKey&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();moveSection(li.dataset.id,e.key==='ArrowUp'?-1:1);ol.querySelector(`[data-id="${CSS.escape(li.dataset.id)}"]`)?.focus()}};
+  ol.ondragstart=e=>{const li=e.target.closest('.oi');dragId=li.dataset.id;li.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/x-sec',dragId)};
+  ol.ondragend=()=>{dragId=null;ol.querySelectorAll('.oi').forEach(x=>x.classList.remove('dragging','drop-before','drop-after'))};
+  ol.ondragover=e=>{if(!dragId)return;e.preventDefault();e.stopPropagation();const li=e.target.closest('.oi');ol.querySelectorAll('.oi').forEach(x=>x.classList.remove('drop-before','drop-after'));if(!li)return;const r=li.getBoundingClientRect();li.classList.add(e.clientY>r.top+r.height/2?'drop-after':'drop-before')};
+  ol.ondrop=e=>{if(!dragId)return;e.preventDefault();e.stopPropagation();const li=e.target.closest('.oi');if(li){const r=li.getBoundingClientRect();dropMove(dragId,li.dataset.id,e.clientY>r.top+r.height/2)}};
+}
+function patchOutlineItem(id){
+  const li=document.querySelector(`.oi[data-id="${CSS.escape(id)}"]`),s=S.sections[id];if(!li||!s)return;
+  li.querySelector('.tt').textContent=s.title||'Untitled';li.querySelector('.wc').textContent=words(s.html);
+}
+function selectSec(id){ui.sec=id;saveUi();document.querySelectorAll('.oi').forEach(x=>x.classList.toggle('sel',x.dataset.id===id));renderCenter()}
+
+let savedRange=null;
+function renderCenter(){
+  const el=$('#center'),t=tender();savedRange=null;
+  if(mode==='loading'){el.innerHTML='';return}
+  if(!t){
+    el.innerHTML=`<div class="empty"><h1>Build your tender from the files you already have.</h1><p>Upload the client’s tender documents or your past proposals. Their headings become numbered sections you can rewrite, reorder and track until the tender is ready to send.</p>
+    <div class="steps"><div><b>1</b>Create a tender and add PDF or Word files.</div><div><b>2</b>Edit each section, reuse answers from your library and mark progress.</div><div><b>3</b>Preview the pages and export to Word or PDF.</div></div>
+    <div class="row"><button class="pri" id="enew">Start a tender</button><button id="esample">Try a sample tender</button></div></div>`;
+    $('#enew').onclick=()=>tenderForm();$('#esample').onclick=sampleTender;return;
+  }
+  const list=secs();
+  if(!S.sections[ui.sec]||S.sections[ui.sec].tenderId!==ui.cur)ui.sec=list[0]?.id||null;
+  if(!ui.sec){
+    el.innerHTML=`<div class="empty"><h1>${esc(t.title)}</h1><p>This tender has no sections yet. Add the client’s tender documents and the headings become sections, or start writing a section by hand.</p><div class="drop" id="cdrop"><b>Drop PDF or Word files here</b><br>or use the Add files button</div><div class="row"><button class="pri" id="cadd">Add files</button><button id="cnew">Add a blank section</button></div></div>`;
+    $('#cadd').onclick=()=>$('#fileinp').click();$('#cnew').onclick=()=>{ui.sec=addSection('Executive summary',1,'');saveUi();render()};return;
+  }
+  const s=S.sections[ui.sec],nums=numbering(list),idx=list.findIndex(x=>x.id===ui.sec);
+  el.innerHTML=`<div class="edhead"><div class="row"><span class="lbl" style="color:var(--acc);font-weight:700">Section ${nums[idx]}</span></div>
+  <input type="text" id="stitle" aria-label="Section title" value="${esc(s.title)}">
+  <div class="row"><select id="sstatus" aria-label="Status">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}"${(s.status||'draft')===k?' selected':''}>${v}</option>`).join('')}</select>
+  <button id="slevel">${(s.level||1)===1?'Make sub-section':'Make main section'}</button>
+  <button id="sup" title="Move up" aria-label="Move up">↑</button><button id="sdown" title="Move down" aria-label="Move down">↓</button>
+  <span class="sep"></span><button id="stolib">Save to library</button><button id="sdel">Delete</button></div></div>
+  <div class="tools" id="tools">
+   <button data-cmd="bold" title="Bold"><b>B</b></button><button data-cmd="italic" title="Italic"><i>I</i></button><button data-cmd="underline" title="Underline"><u>U</u></button>
+   <button data-cmd="formatBlock" data-v="h3" title="Heading">Heading</button><button data-cmd="formatBlock" data-v="h4" title="Sub-heading">Sub-heading</button><button data-cmd="formatBlock" data-v="p" title="Normal text">Text</button>
+   <button data-cmd="insertUnorderedList" title="Bullet list">• List</button><button data-cmd="insertOrderedList" title="Numbered list">1. List</button>
+   <button data-cmd="table" title="Insert table">Table</button><button data-cmd="removeFormat" title="Clear formatting">Clear</button>
+   <button data-cmd="undo" title="Undo">↶</button><button data-cmd="redo" title="Redo">↷</button></div>
+  <div class="paper"><div id="ed" class="doc" contenteditable="true" spellcheck="true" data-ph="Start writing, paste text, or insert content from your files and library on the right."></div></div>`;
+  const ed=$('#ed');ed.innerHTML=clean(s.html);
+  let tt=null;
+  ed.oninput=()=>{clearTimeout(tt);tt=setTimeout(()=>{s.html=ed.innerHTML;mark('sections',ui.sec);patchOutlineItem(ui.sec);touch()},400)};
+  ed.onpaste=e=>{const h=e.clipboardData.getData('text/html'),tx=e.clipboardData.getData('text/plain');e.preventDefault();if(h)document.execCommand('insertHTML',false,clean(h));else document.execCommand('insertText',false,tx)};
+  ed.onblur=()=>{if(s.html!==ed.innerHTML){s.html=ed.innerHTML;mark('sections',ui.sec);patchOutlineItem(ui.sec);touch()}};
+  $('#stitle').oninput=e=>{s.title=e.target.value;mark('sections',ui.sec);patchOutlineItem(ui.sec)};
+  $('#sstatus').onchange=e=>{s.status=e.target.value;mark('sections',ui.sec);touch();renderOutline()};
+  $('#slevel').onclick=()=>{s.level=(s.level||1)===1?2:1;mark('sections',ui.sec);touch();renderOutline();renderCenter()};
+  $('#sup').onclick=()=>{moveSection(ui.sec,-1);renderCenter()};$('#sdown').onclick=()=>{moveSection(ui.sec,1);renderCenter()};
+  $('#sdel').onclick=()=>confirmBox('Delete this section?','“'+(s.title||'Untitled')+'” and its text will be removed.','Delete section',()=>{const o=tender().order;const i=o.indexOf(ui.sec);o.splice(i,1);delete S.sections[ui.sec];mark('sections',ui.sec);touch();ui.sec=o[Math.max(0,i-1)]||null;saveUi();renderOutline();renderCenter()});
+  $('#stolib').onclick=()=>libForm(null,s.title,ed.innerHTML);
+  $('#tools').onmousedown=e=>{if(e.target.closest('button'))e.preventDefault()};
+  $('#tools').onclick=e=>{const b=e.target.closest('button');if(!b)return;ed.focus();restoreRange();const c=b.dataset.cmd;
+    if(c==='table')document.execCommand('insertHTML',false,'<table><tr><th>Heading</th><th>Heading</th><th>Heading</th></tr><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></table><p><br></p>');
+    else document.execCommand(c,false,b.dataset.v?'<'+b.dataset.v+'>':null);ed.oninput()};
+}
+document.addEventListener('selectionchange',()=>{const ed=$('#ed'),sel=getSelection();if(ed&&sel.rangeCount&&ed.contains(sel.anchorNode))savedRange=sel.getRangeAt(0).cloneRange()});
+function restoreRange(){const ed=$('#ed');if(savedRange&&ed&&ed.contains(savedRange.startContainer)){const s=getSelection();s.removeAllRanges();s.addRange(savedRange);return true}return false}
+function insertIntoEditor(html){
+  const ed=$('#ed');if(!ed){toast('Open a section first, then insert.');return}
+  ed.focus();
+  if(restoreRange())document.execCommand('insertHTML',false,clean(html));
+  else{ed.insertAdjacentHTML('beforeend',clean(html));ed.lastElementChild&&ed.lastElementChild.scrollIntoView({block:'nearest'})}
+  const s=S.sections[ui.sec];s.html=ed.innerHTML;mark('sections',ui.sec);patchOutlineItem(ui.sec);touch();toast('Inserted into “'+(s.title||'section')+'”');
+}
+
+/* ---------- side panel ---------- */
+function renderSide(){
+  const el=$('#side');if(!tender()){el.innerHTML='';return}
+  el.innerHTML=`<div class="tabs" role="tablist"><button id="tfiles" class="${ui.panel==='files'?'on':''}">Files</button><button id="tlib" class="${ui.panel==='lib'?'on':''}">Content library</button></div><div id="pbody" style="display:grid;gap:10px"></div>`;
+  $('#tfiles').onclick=()=>{ui.panel='files';ui.src=null;saveUi();renderSide()};$('#tlib').onclick=()=>{ui.panel='lib';saveUi();renderSide()};
+  ui.panel==='lib'?renderLib():renderFiles();
+}
+function renderFiles(){
+  const el=$('#pbody');
+  if(ui.src&&S.sources[ui.src]){
+    const f=S.sources[ui.src];
+    el.innerHTML=`<div class="row"><button class="ghost" id="fback">← All files</button></div><h3 style="margin:0;font-size:16px">${esc(f.name)}</h3><p style="margin:0;font-size:13px;color:var(--mute)">Point at a piece and press Insert to add it where your cursor is. Inserting a heading brings the text under it too.</p>
+    <div class="row"><button id="fsplit">Make sections from this file</button></div>
+    <div id="blks" style="display:grid;gap:6px">${f.blocks.map((b,i)=>`<div class="blk${/^h/.test(b.t)?' h':''}" style="${b.t==='h2'?'margin-left:10px':b.t==='h3'?'margin-left:20px':''}">${/^h/.test(b.t)?esc(textOf(b.html)):clean(b.html)}<button class="ins" data-i="${i}">Insert</button></div>`).join('')}</div>`;
+    $('#fback').onclick=()=>{ui.src=null;renderFiles()};
+    $('#fsplit').onclick=()=>importDialog(ui.src);
+    $('#blks').onclick=e=>{const b=e.target.closest('.ins');if(!b)return;const i=+b.dataset.i,bl=f.blocks[i];
+      if(/^h/.test(bl.t)){const lv=+bl.t[1];let h='<h3>'+esc(textOf(bl.html))+'</h3>';for(let j=i+1;j<f.blocks.length;j++){const x=f.blocks[j];if(/^h/.test(x.t)&&+x.t[1]<=lv)break;h+=/^h/.test(x.t)?'<h4>'+esc(textOf(x.html))+'</h4>':x.html}insertIntoEditor(h)}
+      else insertIntoEditor(bl.html)};
+    return;
+  }
+  const fs=Object.entries(S.sources).filter(([,f])=>f.tenderId===ui.cur).sort((a,b)=>b[1].added-a[1].added);
+  el.innerHTML=`<div class="drop" id="sdrop"><b>Drop PDF or Word files here</b><br>or <button class="ghost" id="sadd" style="min-height:30px;padding:2px 6px;text-decoration:underline">choose files</button></div>
+  ${fs.map(([id,f])=>`<div class="card"><h3>${esc(f.name)}</h3><p>${f.kind==='pdf'?'PDF':'Word'} · ${f.blocks.filter(b=>/^h/.test(b.t)).length} headings · ${f.blocks.length} pieces · added ${stamp(f.added)}</p><div class="row"><button data-open="${esc(id)}">Open</button><button data-split="${esc(id)}">Make sections</button><button class="ghost" data-del="${esc(id)}">Remove</button></div></div>`).join('')||'<p class="ph">No files in this tender yet.</p>'}`;
+  $('#sadd').onclick=()=>$('#fileinp').click();
+  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.open){ui.src=b.dataset.open;renderFiles()}
+    else if(b.dataset.split)importDialog(b.dataset.split);
+    else if(b.dataset.del){const id=b.dataset.del;confirmBox('Remove this file?','The file is removed from this tender. Sections you already made from it stay.','Remove',()=>{delete S.sources[id];mark('sources',id);renderFiles()})}};
+}
+function renderLib(){
+  const el=$('#pbody'),q=ui.q.toLowerCase();
+  const items=Object.entries(S.library).filter(([,x])=>!q||(x.title+' '+(x.tag||'')+' '+textOf(x.html)).toLowerCase().includes(q)).sort((a,b)=>(b[1].updated||0)-(a[1].updated||0));
+  el.innerHTML=`<p style="margin:0;font-size:13px;color:var(--mute)">Reusable answers for every tender: company profile, CVs, policies, case studies.</p>
+  <input type="search" id="lq" placeholder="Search the library" value="${esc(ui.q)}" aria-label="Search the library">
+  <div class="row"><button id="lnew">+ New item</button><button id="lsel">Save selected text</button></div>
+  <div id="litems" style="display:grid;gap:8px">${items.map(([id,x])=>`<div class="card"><h3>${esc(x.title)}</h3><p>${x.tag?esc(x.tag)+' · ':''}${words(x.html)} words — ${esc(textOf(x.html).slice(0,120))}${textOf(x.html).length>120?'…':''}</p><div class="row"><button class="pri" data-ins="${esc(id)}">Insert</button><button data-edit="${esc(id)}">Edit</button><button class="ghost" data-del="${esc(id)}">Delete</button></div></div>`).join('')||`<p class="ph">${q?'Nothing matches that search.':'Your library is empty. Save a finished section or a selection to reuse it later.'}</p>`}</div>`;
+  const lq=$('#lq');lq.oninput=()=>{ui.q=lq.value;const p=lq.selectionStart;renderLib();const n=$('#lq');n.focus();n.setSelectionRange(p,p)};
+  $('#lnew').onclick=()=>libForm(null,'','');
+  $('#lsel').onmousedown=e=>e.preventDefault();
+  $('#lsel').onclick=()=>{const ed=$('#ed');if(!ed||!savedRange||savedRange.collapsed){toast('Select some text in the section first.');return}const d=document.createElement('div');d.appendChild(savedRange.cloneContents());libForm(null,textOf(d.innerHTML).slice(0,60),d.innerHTML)};
+  $('#litems').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.ins)insertIntoEditor(S.library[b.dataset.ins].html);
+    else if(b.dataset.edit)libForm(b.dataset.edit);
+    else if(b.dataset.del){const id=b.dataset.del;confirmBox('Delete this library item?','“'+S.library[id].title+'” will be removed from the library. Text already inserted in tenders stays.','Delete',()=>{delete S.library[id];mark('library',id);renderLib()})}};
+}
+function libForm(id,title,html){
+  const x=id?S.library[id]:{title:title||'',tag:'',html:html||''};
+  modal(`<h2>${id?'Edit library item':'Save to library'}</h2><label>Name<input type="text" id="lt" value="${esc(x.title)}" placeholder="e.g. Company profile 2027"></label><label>Category (optional)<input type="text" id="lg" value="${esc(x.tag||'')}" placeholder="e.g. Policies, CVs, Case studies"></label><label>Content<div class="lib-ed doc" id="lh" contenteditable="true"></div></label><div class="acts"><button data-close>Cancel</button><button class="pri" id="lok">Save</button></div>`,m=>{
+    const lh=m.querySelector('#lh');lh.innerHTML=clean(x.html);
+    lh.onpaste=e=>{const h=e.clipboardData.getData('text/html');e.preventDefault();if(h)document.execCommand('insertHTML',false,clean(h));else document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))};
+    m.querySelector('#lok').onclick=()=>{const k=id||nid();S.library[k]={title:m.querySelector('#lt').value.trim()||'Untitled',tag:m.querySelector('#lg').value.trim(),html:clean(lh.innerHTML),updated:Date.now()};mark('library',k);modalClose();toast('Saved to library');if(ui.panel!=='lib'){ui.panel='lib';saveUi()}renderSide()};
+  });
+}
+
+/* ---------- preview ---------- */
+function renderPreview(){
+  const el=$('#preview'),t=tender();
+  if(!t){el.innerHTML='<div class="sheet"><p class="ph">Create a tender first.</p></div>';return}
+  const list=secs(),nums=numbering(list);
+  let pages=[],cur=null;
+  list.forEach((s,i)=>{if((s.level||1)===1||!cur){cur=[];pages.push(cur)}cur.push([s,nums[i]])});
+  const body=s=>s.html&&textOf(s.html)?clean(s.html):'<p class="ph">Nothing written yet.</p>';
+  let pn=2;
+  el.innerHTML=`<div class="sheet cover"><div><div class="client">${esc(t.client||'Client name')}</div><h1>${esc(t.title)}</h1></div>
+   <dl>${t.ref?`<dt>Reference</dt><dd>${esc(t.ref)}</dd>`:''}${t.deadline?`<dt>Submission date</dt><dd>${esc(fmtDate(t.deadline))}</dd>`:''}<dt>Sections</dt><dd>${list.length}</dd></dl></div>
+  <div class="sheet toc"><h2 class="sh" style="cursor:default">Contents</h2>${list.map((s,i)=>`<a class="l${s.level||1}" data-go="${esc(s.id)}"><b>${nums[i]}</b>${esc(s.title||'Untitled')}<em>${STATUS[s.status||'draft']}</em></a>`).join('')||'<p class="ph">No sections yet.</p>'}<div class="foot">2</div></div>
+  ${pages.map(pg=>`<div class="sheet">${pg.map(([s,n],j)=>`<${j===0&&(s.level||1)===1?'h2':'h3'} class="sh" data-go="${esc(s.id)}" title="Edit this section"><span>${n}</span>${esc(s.title||'Untitled')}</${j===0&&(s.level||1)===1?'h2':'h3'}><div class="doc">${body(s)}</div>`).join('')}<div class="foot">${++pn}</div></div>`).join('')}`;
+  el.onclick=e=>{const g=e.target.closest('[data-go]');if(g){ui.sec=g.dataset.go;ui.view='write';saveUi();render()}};
+}
+
+/* ---------- import ---------- */
+async function importFiles(files){
+  if(mode==='loading'||mode==='error')return;
+  for(const f of files){
+    const ext=(f.name.split('.').pop()||'').toLowerCase();
+    if(ext==='json'){await restoreBackup(f);continue}
+    if(!tender()){toast('Create a tender first, then add files.');tenderForm();return}
+    if(ext==='doc'){toast('“'+f.name+'” is an old .doc file. Open it in Word and save it as .docx, then add it again.');continue}
+    if(ext!=='pdf'&&ext!=='docx'){toast('“'+f.name+'” is not a PDF or Word (.docx) file.');continue}
+    modal(`<h2><span class="spin"></span>Reading ${esc(f.name)}</h2><p id="iprog">Loading tools…</p>`);$('#modal').dataset.busy='1';
+    try{
+      const buf=await f.arrayBuffer();
+      const blocks=ext==='pdf'?await parsePdf(buf):await parseDocx(buf);
+      delete $('#modal').dataset.busy;
+      if(!blocks.length){modalClose();toast('No text was found in “'+f.name+'”. If it is a scanned PDF, the text cannot be read.');continue}
+      const id=nid();S.sources[id]={tenderId:ui.cur,name:f.name,kind:ext,added:Date.now(),blocks};mark('sources',id);
+      modalClose();ui.panel='files';saveUi();renderSide();
+      await new Promise(r=>importDialog(id,r));
+    }catch(e){delete $('#modal').dataset.busy;modalClose();toast('Could not read “'+f.name+'”. '+(e&&e.message?e.message:''))}
+  }
+}
+function prog(t){const p=$('#iprog');if(p)p.textContent=t}
+async function parseDocx(buf){
+  await loadScript(CDN.mammoth);await loadScript(CDN.purify).catch(()=>{});prog('Reading the Word document…');
+  const r=await mammoth.convertToHtml({arrayBuffer:buf},{styleMap:["p[style-name='Title'] => p.doctitle:fresh","p[style-name='Subtitle'] => p.doctitle:fresh"],convertImage:mammoth.images.imgElement(()=>Promise.resolve({src:''}))});
+  const d=new DOMParser().parseFromString(r.value,'text/html');
+  const out=[];let real=false;
+  for(const n of d.body.children){
+    const tag=n.tagName.toLowerCase();n.querySelectorAll('img').forEach(i=>i.remove());
+    const txt=(n.textContent||'').trim();
+    if(/^h[1-6]$/.test(tag)){if(txt){out.push({t:'h'+tag[1],html:esc(txt)});real=true}continue}
+    if(!txt)continue;
+    if(tag==='p'&&n.classList.contains('doctitle')){out.push({t:'p',html:'<p><strong>'+esc(txt)+'</strong></p>'});continue}
+    if(tag==='p'){const kids=[...n.childNodes].filter(c=>!(c.nodeType===3&&!c.textContent.trim()));if(kids.length===1&&/^(STRONG|B)$/.test(kids[0].nodeName)&&txt.length<120&&!/[.:;,]$/.test(txt)){out.push({t:'hb',html:esc(txt)});continue}}
+    out.push({t:tag==='ul'||tag==='ol'||tag==='table'?tag:'p',html:clean(n.outerHTML)});
+  }
+  out.forEach(b=>{if(b.t==='hb'){if(real)b.t='p',b.html='<p><strong>'+b.html+'</strong></p>';else b.t='h2'}});
+  return normLevels(out);
+}
+function normLevels(out){
+  const lv=out.filter(b=>/^h\d/.test(b.t)).map(b=>+b.t[1]);if(!lv.length)return out;
+  const min=Math.min(...lv);out.forEach(b=>{if(/^h\d/.test(b.t))b.t='h'+Math.min(3,+b.t[1]-min+1)});return out;
+}
+async function parsePdf(buf){
+  await loadScript(CDN.pdf);await loadScript(CDN.pdfw);await loadScript(CDN.purify).catch(()=>{});
+  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise;
+  const pages=[];
+  for(let p=1;p<=pdf.numPages;p++){
+    prog('Reading page '+p+' of '+pdf.numPages+'…');
+    const page=await pdf.getPage(p),tc=await page.getTextContent(),vh=page.view[3]-page.view[1],vy=page.view[1];const lines=[];let L=null;
+    for(const it of tc.items){
+      if(typeof it.str!=='string')continue;const tr=it.transform,x=tr[4],y=tr[5],sz=Math.round((Math.hypot(tr[2],tr[3])||it.height||10)*2)/2;
+      if(!it.str.trim()){if(L&&it.str)L.text+=' ';if(it.hasEOL)L=null;continue}
+      if(L&&Math.abs(y-L.y)<Math.max(2,sz*.5)){if(x>L.end+sz*.15&&!/\s$/.test(L.text))L.text+=' ';L.text+=it.str;L.end=x+it.width;L.size=Math.max(L.size,sz)}
+      else{L={text:it.str,y,x,end:x+it.width,size:sz,edge:(y-vy)>vh*.93||(y-vy)<vh*.07};lines.push(L)}
+      if(it.hasEOL)L=null;
+    }
+    lines.forEach(l=>l.text=l.text.replace(/\s+/g,' ').trim());
+    pages.push(lines.filter(l=>l.text));
+  }
+  // remove repeating headers / footers and page numbers
+  const key=t=>t.toLowerCase().replace(/\d+/g,'#');const cnt={};
+  pages.forEach(ls=>{const seen=new Set();ls.filter(l=>l.edge).forEach(l=>{const k=key(l.text);if(!seen.has(k)){seen.add(k);cnt[k]=(cnt[k]||0)+1}})});
+  const rep=new Set(Object.keys(cnt).filter(k=>pages.length>=3&&cnt[k]>=Math.max(3,pages.length*.5)));
+  const all=[];
+  const sz0={};pages.flat().forEach(l=>sz0[l.size]=(sz0[l.size]||0)+l.text.length);const body0=+Object.entries(sz0).sort((a,b)=>b[1]-a[1])[0]?.[0]||10;
+  pages.forEach(ls=>ls.forEach((l,i)=>{if(l.edge&&l.size<=body0&&rep.has(key(l.text)))return;if(/^(page\s*)?\d+(\s*(of|\/)\s*\d+)?$/i.test(l.text))return;all.push(l)}));
+  if(!all.length)return [];
+  const freq={};all.forEach(l=>freq[l.size]=(freq[l.size]||0)+l.text.length);
+  const body=+Object.entries(freq).sort((a,b)=>b[1]-a[1])[0][0];
+  const numRe=/^(\d+(?:\.\d+){0,3})\.?\s+(\p{Lu}.*)$/u,bulRe=/^[•●▪■◦\-–*]\s*/;
+  const hsizes=[...new Set(all.filter(l=>l.size>=body*1.15&&l.text.length<160).map(l=>l.size))].sort((a,b)=>b-a);
+  const head=l=>{
+    if(l.size>=body*1.15&&l.text.length<160)return Math.min(3,hsizes.indexOf(l.size)+1);
+    const m=l.text.match(numRe);if(m&&l.text.length<90&&!/[.,;:]$/.test(l.text)&&l.text.split(' ').length<=12)return Math.min(3,m[1].split('.').length);
+    if(l.text.length<70&&/\p{Lu}{3}/u.test(l.text)&&l.text===l.text.toUpperCase()&&/\p{L}{4}/u.test(l.text))return hsizes.length?Math.min(3,hsizes.length+1):2;
+    return 0;
+  };
+  const out=[];let para=null,list=null,prev=null;
+  const endPara=()=>{if(para){out.push({t:'p',html:'<p>'+esc(para)+'</p>'});para=null}};
+  const endList=()=>{if(list){out.push({t:'ul',html:'<ul>'+list.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'});list=null}};
+  for(const l of all){
+    const h=head(l);
+    if(h){endPara();endList();const last=out[out.length-1];
+      if(last&&last.t==='h'+h&&prev&&prev.h&&Math.abs(prev.y-l.y)<l.size*1.8)last.html+=' '+esc(l.text);else out.push({t:'h'+h,html:esc(l.text)});
+      prev={h:1,y:l.y,size:l.size};continue}
+    const gap=prev&&!prev.h?prev.y-l.y:0,newBlock=!prev||prev.h||gap<0||gap>prev.size*1.75||Math.abs(l.size-prev.size)>1;
+    if(bulRe.test(l.text)&&!/^-\d/.test(l.text)){endPara();(list=list||[]).push(l.text.replace(bulRe,''))}
+    else if(list&&!newBlock){list[list.length-1]+=' '+l.text}
+    else{endList();if(para&&!newBlock){para=/[a-z]-$/.test(para)&&/^[a-z]/.test(l.text)?para.slice(0,-1)+l.text:para+' '+l.text}else{endPara();para=l.text}}
+    prev={h:0,y:l.y,size:l.size};
+  }
+  endPara();endList();
+  return normLevels(out);
+}
+function importDialog(id,done){
+  const f=S.sources[id];if(!f){done&&done();return}
+  const hs=f.blocks.filter(b=>/^h\d/.test(b.t)),n1=hs.filter(b=>b.t==='h1').length,n2=hs.filter(b=>b.t==='h2').length;
+  const def=n1>=2||n1+n2>=2?'split':'one';
+  modal(`<h2>Add “${esc(f.name)}” to the tender</h2><p style="margin:0">Found ${hs.length} heading${hs.length===1?'':'s'} and ${f.blocks.length-hs.length} pieces of text. The file stays under Files either way.</p>
+  <label class="opt"><input type="radio" name="im" value="split"${def==='split'?' checked':''}${hs.length?'':' disabled'}><span>Make a section from each heading<small>${n1} main heading${n1===1?'':'s'} become sections, with the text under them.</small></span></label>
+  <label class="opt" style="margin-left:26px"><input type="checkbox" id="imsub"${n2?' checked':''}${n2&&n1?'':' disabled'}><span>Also make sub-sections from the ${n2} sub-heading${n2===1?'':'s'}</span></label>
+  <label class="opt"><input type="radio" name="im" value="one"${def==='one'?' checked':''}><span>Put everything into one new section</span></label>
+  <label class="opt"><input type="radio" name="im" value="keep"><span>Only keep the file for reference<small>Insert the pieces you need later from the Files panel.</small></span></label>
+  <div class="acts"><button class="pri" id="imok">Continue</button></div>`,m=>{
+    const fin=()=>{modalClose();done&&done()};
+    m.querySelector('#imok').onclick=()=>{
+      const how=m.querySelector('input[name=im]:checked').value,sub=m.querySelector('#imsub').checked;let first=null,count=0;
+      if(how==='one'){first=addSection(f.name.replace(/\.(pdf|docx)$/i,''),1,f.blocks.map(b=>/^h/.test(b.t)?'<h3>'+b.html+'</h3>':b.html).join(''));count=1}
+      else if(how==='split'){
+        const top=n1?1:2,lvls=sub&&n1?['h1','h2']:['h'+top];let cur=null,buf='',last=ui.sec;
+        const flush=()=>{if(cur||textOf(buf)){const k=addSection(cur?cur.title:'From '+f.name,cur?cur.level:1,buf);count++;first=first||k}};
+        for(const b of f.blocks){if(lvls.includes(b.t)){flush();cur={title:textOf(b.html).replace(/^\d+(\.\d+)*\.?\s+(?=\S)/,''),level:b.t===lvls[0]?1:2};buf=''}else buf+=/^h/.test(b.t)?'<h3>'+b.html+'</h3>':b.html}
+        flush();
+      }
+      fin();
+      if(first){ui.sec=first;saveUi();render();toast(count+' section'+(count===1?'':'s')+' added from '+f.name)}else renderSide();
+    };
+  });
+  $('#modal').onclick=null;
+  const oc=modalClose;modalClose=()=>{oc();done&&done();done=null};
+}
+
+/* ---------- export ---------- */
+async function save(name,data){
+  if(!dl&&window.claude&&claude.use){try{dl=await claude.use('downloads')}catch(e){}}
+  if(dl){try{await dl.save({filename:name,data});toast('Saved '+name)}catch(e){if(e&&e.code!=='declined')toast('Could not save the file: '+(e.message||e.code))}return}
+  if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=name;a.click();return}
+  toast('Downloads are not available in this view. Open the page on claude.ai while signed in.');
+}
+const fname=()=>(tender().title||'Tender').replace(/[\\/:*?"<>|]+/g,'').slice(0,80);
+async function busy(label,fn){modal(`<h2><span class="spin"></span>${esc(label)}</h2>`);$('#modal').dataset.busy='1';try{await fn()}catch(e){toast((e&&e.message)||'Something went wrong.')}finally{delete $('#modal').dataset.busy;modalClose&&modalClose()}}
+async function exportDocx(){
+  await loadScript(CDN.docx);await loadScript(CDN.purify).catch(()=>{});
+  const D=window.docx,t=tender(),list=secs(),nums=numbering(list),kids=[];
+  const P=(o)=>new D.Paragraph(o),R=(o)=>new D.TextRun(o);
+  kids.push(P({spacing:{before:2400},children:[R({text:t.client||'',size:28,color:'6B655E'})]}));
+  kids.push(P({spacing:{before:200,after:400},children:[R({text:t.title,size:60,bold:true})]}));
+  if(t.ref)kids.push(P({children:[R({text:'Reference: '+t.ref,size:24})]}));
+  if(t.deadline)kids.push(P({children:[R({text:'Submission date: '+fmtDate(t.deadline),size:24})]}));
+  kids.push(P({pageBreakBefore:true,children:[R({text:'Contents',size:36,bold:true})]}));
+  kids.push(new D.TableOfContents('Contents',{hyperlink:true,headingStyleRange:'1-2'}));
+  let olInst=0;
+  const runs=(node,f={})=>{const out=[];node.childNodes.forEach(c=>{
+    if(c.nodeType===3){const tx=c.textContent.replace(/\s+/g,' ');if(tx)out.push(R({text:tx,bold:f.b,italics:f.i,underline:f.u?{}:undefined,superScript:f.sup,subScript:f.sub,color:f.a?'1F5FBF':undefined}))}
+    else if(c.nodeType===1){const n=c.nodeName;if(n==='UL'||n==='OL')return;if(n==='BR'){out.push(R({text:'',break:1}));return}
+      out.push(...runs(c,{...f,b:f.b||n==='B'||n==='STRONG'||n==='TH',i:f.i||n==='I'||n==='EM',u:f.u||n==='U'||n==='A',a:f.a||n==='A',sup:f.sup||n==='SUP',sub:f.sub||n==='SUB'}))}});return out};
+  const conv=(el,lvl=0)=>{const out=[];let inl=[];
+    const fl=()=>{if(inl.some(n=>(n.textContent||'').trim()||n.nodeName==='BR')){const d=document.createElement('p');inl.forEach(n=>d.appendChild(n.cloneNode(true)));out.push(P({children:runs(d),spacing:{after:120}}))}inl=[]};
+    el.childNodes.forEach(c=>{const n=c.nodeName;
+      if(c.nodeType!==1||/^(B|STRONG|I|EM|U|A|SUB|SUP|BR|SPAN)$/.test(n)){inl.push(c);return}
+      fl();
+      if(n==='P')out.push(P({children:runs(c),spacing:{after:120}}));
+      else if(n==='H3'||n==='H4')out.push(P({heading:n==='H3'?D.HeadingLevel.HEADING_3:D.HeadingLevel.HEADING_4,children:runs(c)}));
+      else if(n==='UL'||n==='OL'){const inst=++olInst;c.querySelectorAll(':scope>li').forEach(li=>{out.push(P({children:runs(li),...(n==='UL'?{bullet:{level:Math.min(lvl,8)}}:{numbering:{reference:'ol',level:Math.min(lvl,8),instance:inst}})}));li.querySelectorAll(':scope>ul,:scope>ol').forEach(sub=>{const w=document.createElement('div');w.appendChild(sub.cloneNode(true));out.push(...conv(w,lvl+1))})})}
+      else if(n==='TABLE'){const rows=[...c.querySelectorAll(':scope>tr,:scope>thead>tr,:scope>tbody>tr')].map(tr=>new D.TableRow({children:[...tr.children].map(td=>{const ch=conv(td);return new D.TableCell({columnSpan:+td.getAttribute('colspan')||1,shading:td.nodeName==='TH'?{fill:'F1EDE7'}:undefined,children:ch.length?ch:[P({})]})})}));if(rows.length)out.push(new D.Table({rows,width:{size:100,type:D.WidthType.PERCENTAGE}}),P({}))}
+      else out.push(...conv(c,lvl));
+    });fl();return out};
+  list.forEach((s,i)=>{
+    const l1=(s.level||1)===1;
+    kids.push(P({heading:l1?D.HeadingLevel.HEADING_1:D.HeadingLevel.HEADING_2,pageBreakBefore:l1,children:[R({text:nums[i]+'  '+(s.title||'Untitled')})]}));
+    const d=document.createElement('div');d.innerHTML=clean(s.html);kids.push(...conv(d));
+  });
+  const lvls=[...Array(9)].map((_,i)=>({level:i,format:[D.LevelFormat.DECIMAL,D.LevelFormat.LOWER_LETTER,D.LevelFormat.LOWER_ROMAN][i%3],text:'%'+(i+1)+'.',alignment:D.AlignmentType.START,style:{paragraph:{indent:{left:720*(i+1),hanging:360}}}}));
+  const doc=new D.Document({features:{updateFields:true},creator:'Tender Builder',title:t.title,
+    styles:{default:{document:{run:{font:'Calibri',size:22}},heading1:{run:{font:'Calibri',size:36,bold:true,color:'161412'},paragraph:{spacing:{after:240}}},heading2:{run:{font:'Calibri',size:28,bold:true,color:'161412'},paragraph:{spacing:{before:320,after:160}}},heading3:{run:{font:'Calibri',size:24,bold:true,color:'161412'},paragraph:{spacing:{before:240,after:120}}}}},
+    numbering:{config:[{reference:'ol',levels:lvls}]},
+    sections:[{properties:{},footers:{default:new D.Footer({children:[P({alignment:D.AlignmentType.CENTER,children:[R({text:t.title+'   ·   ',size:18,color:'8B847B'}),R({children:[D.PageNumber.CURRENT],size:18,color:'8B847B'})]})]})},children:kids}]});
+  const blob=await D.Packer.toBlob(doc);
+  await save(fname()+'.docx',blob);
+}
+async function exportPdf(){
+  await loadScript(CDN.pdfmake);await loadScript(CDN.vfs);await loadScript(CDN.h2p);await loadScript(CDN.purify).catch(()=>{});
+  const t=tender(),list=secs(),nums=numbering(list);
+  const content=[{text:t.client||'',fontSize:14,color:'#6b655e',margin:[0,180,0,10]},{text:t.title,fontSize:30,bold:true,margin:[0,0,0,30]}];
+  if(t.ref)content.push({text:'Reference: '+t.ref,fontSize:12});
+  if(t.deadline)content.push({text:'Submission date: '+fmtDate(t.deadline),fontSize:12});
+  content.push({toc:{title:{text:'Contents',style:'h1'},numberStyle:{color:'#6b655e'}},pageBreak:'before'});
+  list.forEach((s,i)=>{const l1=(s.level||1)===1;
+    content.push({text:nums[i]+'   '+(s.title||'Untitled'),style:l1?'h1':'h2',tocItem:true,tocMargin:l1?[0,4,0,0]:[18,2,0,0],pageBreak:l1?'before':undefined});
+    const h=clean(s.html);if(textOf(h))content.push(htmlToPdfmake(h,{defaultStyles:{h3:{fontSize:14,bold:true,marginTop:10,marginBottom:4},h4:{fontSize:12,bold:true,marginTop:8,marginBottom:3},p:{margin:[0,0,0,7]},th:{bold:true,fillColor:'#f1ede7'},a:{color:'#1f5fbf',decoration:'underline'}}}));
+  });
+  const dd={content,pageMargins:[60,60,60,64],defaultStyle:{fontSize:10.5,lineHeight:1.3},info:{title:t.title},
+    styles:{h1:{fontSize:20,bold:true,margin:[0,0,0,12]},h2:{fontSize:14.5,bold:true,margin:[0,14,0,6]}},
+    footer:(p,n)=>p>1?{text:t.title+'   ·   '+p+' / '+n,alignment:'center',fontSize:8.5,color:'#8b847b',margin:[0,24,0,0]}:null};
+  const blob=await new Promise((res,rej)=>{try{pdfMake.createPdf(dd).getBlob(res)}catch(e){rej(e)}});
+  await save(fname()+'.pdf',blob);
+}
+async function exportJson(){
+  const data=JSON.stringify({app:'tender-builder',version:1,exported:Date.now(),...S});
+  const d=new Date(),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  await save('tender-builder-backup-'+ds+'.json',data);
+}
+async function restoreBackup(f){
+  let d;try{d=JSON.parse(await f.text())}catch(e){toast('That backup file could not be read.');return}
+  if(d.app!=='tender-builder'){toast('That file is not a Tender Builder backup.');return}
+  let n=0;for(const c of Object.keys(S))for(const [id,v] of Object.entries(d[c]||{})){S[c][id]=v;mark(c,id);n++}
+  ui.cur=ui.cur&&S.tenders[ui.cur]?ui.cur:Object.keys(S.tenders)[0]||null;saveUi();render();toast('Backup restored ('+n+' items).');
+}
+
+/* ---------- wiring ---------- */
+$('#tsel').onchange=e=>{const v=e.target.value;if(v==='__new'){renderTop();tenderForm();return}if(v){ui.cur=v;ui.sec=null;ui.src=null;saveUi();render()}};
+$('#tdetails').onclick=()=>tender()&&tenderForm(ui.cur);
+$('#vwrite').onclick=()=>{ui.view='write';render()};$('#vprev').onclick=()=>{ui.view='preview';render()};
+$('#addfiles').onclick=()=>{if(!tender()){tenderForm();return}$('#fileinp').click()};
+$('#fileinp').onchange=e=>{const fs=[...e.target.files];e.target.value='';importFiles(fs)};
+const pop=$('#exppop');
+$('#expbtn').onclick=e=>{e.stopPropagation();pop.hidden=!pop.hidden;$('#expbtn').setAttribute('aria-expanded',String(!pop.hidden))};
+document.addEventListener('click',e=>{if(!pop.hidden&&!e.target.closest('.menu'))pop.hidden=true});
+pop.onclick=e=>{const b=e.target.closest('button');if(!b)return;pop.hidden=true;const k=b.dataset.exp;
+  if(k==='docx')busy('Building the Word document…',exportDocx);else if(k==='pdf')busy('Building the PDF…',exportPdf);else busy('Preparing the backup…',exportJson)};
+let dragDepth=0;
+const isFiles=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
+window.addEventListener('dragenter',e=>{if(isFiles(e)){dragDepth++;$('#dropov').hidden=false}});
+window.addEventListener('dragleave',e=>{if(isFiles(e)&&--dragDepth<=0){dragDepth=0;$('#dropov').hidden=true}});
+window.addEventListener('dragover',e=>{if(isFiles(e))e.preventDefault()});
+window.addEventListener('drop',e=>{if(!isFiles(e))return;e.preventDefault();dragDepth=0;$('#dropov').hidden=true;importFiles([...e.dataTransfer.files])});
+window.addEventListener('beforeunload',()=>{const ed=$('#ed');if(ed&&ui.sec&&S.sections[ui.sec]&&S.sections[ui.sec].html!==ed.innerHTML){S.sections[ui.sec].html=ed.innerHTML;mark('sections',ui.sec)}if(dirty.size)flush()});
+renderTop();
+init();
+}
+</script>
+</body>
+</html>
